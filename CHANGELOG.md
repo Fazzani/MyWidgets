@@ -1,0 +1,9 @@
+# Changelog
+
+## 2027-01-01
+
+- Combined Claude Code and Codex in one local Widget Canvas card with transparent gauges, reset dates, low-quota alerts and five-minute refresh at sign-in.
+- Renamed the card to PC de dev and added free storage on C: and D:, memory usage, CPU and GPU load.
+- Split Intel and NVIDIA usage into separate gauges while preserving the widget dimensions.
+- Added port controls with accessible icons, process confirmation, and temporary public HTTP tunnels with clipboard copy.
+- Keep the editable port controls above the desktop card and out of Alt+Tab. Forward the localhost host header and check the public response before copying.

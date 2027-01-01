@@ -1,0 +1,58 @@
+using WidgetCore;
+
+static class Checks
+{
+    public static void Run()
+    {
+        foreach (var invalidPort in new[] { "0", "65536", "-1", "80 & exit", "", "1.2" })
+        {
+            try { Ports.Parse(invalidPort); }
+            catch (InvalidDataException) { continue; }
+            throw new InvalidDataException("Invalid TCP port accepted");
+        }
+        if (Ports.Parse("1") != 1 || Ports.Parse("65535") != 65535 ||
+            Ports.PublicUrl("INF | https://sample-test.trycloudflare.com |") != "https://sample-test.trycloudflare.com" ||
+            Ports.PublicUrl("https://sample.trycloudflare.com.example.com") != null)
+            throw new InvalidDataException("Port boundary or unexpected public URL");
+        var now = DateTimeOffset.Now;
+        Cards.Create(null, null, now);
+        var engines = new[] { ("pid_1_luid_a_eng_0", 30d), ("pid_2_luid_a_eng_0", 40d),
+            ("pid_3_luid_b_eng_0", 50d), ("pid_4_luid_b_eng_1", 60d) };
+        if (Machine.Peak(engines) != 70 || Machine.Peak([]) != null ||
+            Machine.Peak([("pid_1_luid_a_eng_0", 101)]) != 100 || new Disk(25, 100).FreePercent != 25)
+            throw new InvalidDataException("GPU engine aggregation or free space");
+        if (Machine.AdapterLoad(engines, "luid_b_") != 60 || Machine.AdapterLoad(engines, "luid_a_") != 70 ||
+            Machine.AdapterLoad(engines, null) != null || Machine.AdapterLoad(engines, "luid_c_") != null ||
+            Machine.AdapterLoad([("pid_2_luid_b_eng_0", 0)], "luid_b_") != 0)
+            throw new InvalidDataException("Independent GPU counters, unavailable or idle adapter");
+        using var image = new MemoryStream(PanelImage.Render(null, null, now));
+        using var bitmap = new Bitmap(image);
+        if (bitmap.GetPixel(0, 0).A != 0 || bitmap.GetPixel(320, 251).A is 0 or 255)
+            throw new InvalidDataException("Transparent canvas or translucent divider");
+        var boundary = new DateTimeOffset(2027, 1, 31, 23, 45, 0, TimeSpan.Zero);
+        var reset = boundary.AddMinutes(30);
+        var weekly = boundary.AddDays(6);
+        if (new Window(300, 30, reset).ResetLabel() != reset.ToLocalTime().ToString("dd/MM  HH:mm") ||
+            new Window(10080, 30, weekly).ResetLabel() != weekly.ToLocalTime().ToString("dd/MM  HH:mm") ||
+            new Window(300, 20, null).ResetLabel() != "Date inconnue")
+            throw new InvalidDataException("Local reset date");
+        foreach (var used in new double[] { 0, 85, 85.1, 100 })
+        {
+            var w = new Window(300, used, now.AddHours(4));
+            var reading = new Reading([w], now);
+            if (w.Remaining(now) != 100-used || w.Delay(now) != "4 h 00" ||
+                reading.Status(now) != null || reading.Status(now.AddMinutes(10)) == null ||
+                PanelImage.Render(reading, reading, now, new Machine(new Disk(125, 500), new Disk(150, 300), 79, 43, 25, 100)).Length > WidgetCore.Cards.MaxImageBytes)
+                throw new InvalidDataException("Quota calculation, freshness or PNG size");
+        }
+        foreach (var invalid in new Window[] { new(300, 101, null), new(300, -1, null), new(300, 1, now) })
+        {
+            try { invalid.Remaining(now); }
+            catch (InvalidDataException) { continue; }
+            throw new InvalidDataException("Invalid or expired window");
+        }
+        if (new Reading([], now).Status(now) == null ||
+            new Reading([], now, "Session à renouveler").Status(now) != "Session à renouveler")
+            throw new InvalidDataException("Missing quota or session");
+    }
+}

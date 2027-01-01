@@ -1,0 +1,16 @@
+.tools/
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.widgetcanvas
+*.log
+.env
+.env.*
+.credentials.json
+auth.json
+*.pfx
+*.pem
+*.key
+*.lnk
