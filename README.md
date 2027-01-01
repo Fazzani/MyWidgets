@@ -2,6 +2,8 @@
 
 Une carte de bureau pour Windows 11 x64 regroupe les quotas de Claude Code et Codex, les ressources du PC et deux actions sur les ports TCP. Widget Canvas affiche la carte. MyWidgets collecte les mesures et place la barre de saisie en bas de la fenêtre.
 
+![PC de dev avec les quotas Claude Code et Codex, les jauges du PC et les commandes de port](docs/images/pc-de-dev.png)
+
 ## Installer et démarrer
 
 Utilise PowerShell 7, le SDK .NET 11 et les sessions locales de Claude Code et Codex. Vérifie que les deux CLI sont connectées avec ton compte Windows. Dans le dossier du dépôt, lance cette commande.
@@ -14,6 +16,14 @@ Le script télécharge Widget Canvas et cloudflared, vérifie leurs empreintes S
 
 Le raccourci pointe vers le dossier de compilation. Relance le script après avoir déplacé le dépôt. Le projet utilise WidgetCore, une bibliothèque interne au paquet Widget Canvas. Vérifie la compatibilité avant de modifier la version épinglée dans le script.
 
+## Affichage et veille
+
+- **IA** replie ou affiche les quotas de Claude Code et Codex. **PC** fait de même pour les disques et les jauges matérielles. Les deux sections se replient indépendamment. La carte adapte sa hauteur et mémorise le choix dans `%LOCALAPPDATA%\MyWidgets\sections.txt`. Les commandes de port restent accessibles.
+- **Éveil** suspend la veille automatique du PC. Choisis 15 min, 30 min, 1 h, 2 h, 4 h ou **Autre durée…** pour saisir de 1 à 10 080 minutes. Le bouton affiche le temps restant. **Sans limite** affiche ∞.
+- Pour mettre fin à la demande, clique sur le temps restant ou sur ∞ puis choisis **Arrêter le maintien en éveil**. La demande prend aussi fin à la fermeture de MyWidgets. Au démarrage, elle est désactivée.
+
+L’écran peut s’éteindre et la session peut se verrouiller. La commande de mise en veille manuelle reste disponible.
+
 ## Lire les mesures
 
 | Indicateur | Lecture | Actualisation |
@@ -25,7 +35,7 @@ Le raccourci pointe vers le dossier de compilation. Relance le script après avo
 
 Sous 15 % de quota restant, l’anneau devient rouge et affiche un point d’exclamation. Un tiret indique une mesure absente. Certaines sessions Codex fournissent uniquement la fenêtre hebdomadaire. En cas de session expirée, reconnecte la CLI concernée. Si MyWidgets s’arrête, la dernière image reste visible. Vérifie les heures de collecte en bas de la carte.
 
-Le collecteur associe les compteurs Windows aux GPU via leur identifiant DXGI et additionne les charges des processus pour chaque moteur. La fenêtre utilise 65 % d’opacité. La barre suit la carte et reste masquée dans Alt+Tab.
+Le collecteur associe les compteurs Windows aux GPU via leur identifiant DXGI et additionne les charges des processus pour chaque moteur. La fenêtre utilise 80 % d’opacité. La barre suit la carte et reste masquée dans Alt+Tab.
 
 ## Gérer un port TCP
 

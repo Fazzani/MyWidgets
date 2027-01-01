@@ -4,9 +4,12 @@ using System.Drawing.Text;
 
 static class PanelImage
 {
-    public static byte[] Render(Reading? claude, Reading? codex, DateTimeOffset now, Machine? pc = null)
+    public static byte[] Render(Reading? claude, Reading? codex, DateTimeOffset now, Machine? pc = null, Sections visible = Sections.All)
     {
-        using var bitmap = new Bitmap(640, 664);
+        bool ai = visible.HasFlag(Sections.Ai);
+        bool hardware = visible.HasFlag(Sections.Hardware);
+        int height = (ai ? 460 : 0) + (hardware ? 204 : 0);
+        using var bitmap = new Bitmap(640, Math.Max(1, height));
         using var g = Graphics.FromImage(bitmap);
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
@@ -69,12 +72,16 @@ static class PanelImage
             Gauge(reading.Windows.FirstOrDefault(w => w.Minutes == 10080), 535, y, accent);
         }
 
-        Label("5 heures", 324, 22, 21, muted, true);
-        Label("7 jours", 535, 22, 21, muted, true);
-        Row("claude", "Claude Code", claude, 112, Color.FromArgb(255, 142, 88));
         using var divider = new Pen(track, 2);
-        g.DrawLine(divider, 18, 251, 622, 251);
-        Row("codex", "Codex", codex, 323, Color.FromArgb(91, 166, 255));
+        if (ai)
+        {
+            Label("5 heures", 324, 22, 21, muted, true);
+            Label("7 jours", 535, 22, 21, muted, true);
+            Row("claude", "Claude Code", claude, 112, Color.FromArgb(255, 142, 88));
+
+            g.DrawLine(divider, 18, 251, 622, 251);
+            Row("codex", "Codex", codex, 323, Color.FromArgb(91, 166, 255));
+        }
         void Meter(string name, double? percent, string value, int x, int y, Color ink, int width)
         {
             Label(name, x, y, width < 160 ? 21 : 23, white, true, false);
@@ -102,13 +109,17 @@ static class PanelImage
             Meter(name, load, load == null ? "—" : $"{load:0} %", x, y, Color.FromArgb(143, 174, 255), 136);
         }
 
-        g.DrawLine(divider, 18, 461, 622, 461);
-        Storage("C: libre", pc?.C, 18);
-        Storage("D: libre", pc?.D, 342);
-        Load("RAM", pc?.Ram, 18, 598);
-        Load("CPU", pc?.Cpu, 174, 598);
-        Load("Intel", pc?.Intel, 330, 598);
-        Load("NVIDIA", pc?.Nvidia, 486, 598);
+        if (hardware)
+        {
+            if (ai) g.DrawLine(divider, 18, 461, 622, 461);
+            else g.TranslateTransform(0, -460);
+            Storage("C: libre", pc?.C, 18);
+            Storage("D: libre", pc?.D, 342);
+            Load("RAM", pc?.Ram, 18, 598);
+            Load("CPU", pc?.Cpu, 174, 598);
+            Load("Intel", pc?.Intel, 330, 598);
+            Load("NVIDIA", pc?.Nvidia, 486, 598);
+        }
         using var stream = new MemoryStream();
         bitmap.Save(stream, ImageFormat.Png);
         return stream.ToArray();

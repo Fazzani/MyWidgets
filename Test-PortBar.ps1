@@ -60,6 +60,11 @@ public static string Read(IntPtr h){
 "@
 $rect=New-Object Drawing.Rectangle
 [Probe]::GetWindowRect([Probe]::Bar,[ref]$rect) | Out-Null
+$hostBounds=New-Object Drawing.Rectangle
+[Probe]::GetWindowRect([Probe]::Host,[ref]$hostBounds)|Out-Null
+$hostWidth=$hostBounds.Width-$hostBounds.X
+$rect.X=$hostBounds.X+[Math]::Floor($hostWidth*0.54)
+$rect.Y=$hostBounds.Height-[Math]::Floor($hostWidth*0.163)
 $pt=[Drawing.Point]::new($rect.X+28,$rect.Y+15)
 $hit=[Probe]::WindowFromPoint($pt)
 $name=[Text.StringBuilder]::new(100)

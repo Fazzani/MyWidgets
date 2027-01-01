@@ -16,6 +16,31 @@ static class Checks
             throw new InvalidDataException("Port boundary or unexpected public URL");
         var now = DateTimeOffset.Now;
         Cards.Create(null, null, now);
+        var awake = new Awake();
+        try
+        {
+            if (!awake.Set(true, now.AddMinutes(1))) throw new InvalidDataException("Power request failed");
+            awake.Tick(now.AddSeconds(59));
+            if (!awake.Active || awake.Label(now.AddSeconds(59)) != "1 s")
+                throw new InvalidDataException("Wake request ended early");
+            awake.Tick(now.AddMinutes(1));
+            if (awake.Active) throw new InvalidDataException("Timed wake did not expire");
+            if (!awake.Set(true)) throw new InvalidDataException("Unlimited wake failed");
+            awake.Tick(now.AddDays(100));
+            if (!awake.Active || awake.Label(now) != "∞" || !awake.Set(false) || awake.Active)
+                throw new InvalidDataException("Unlimited wake or manual cancellation");
+        }
+        finally { awake.Set(false); }
+
+        foreach (var (visible, height) in new[] { (Sections.All, 664), (Sections.Ai, 460),
+            (Sections.Hardware, 204), (Sections.None, 1) })
+        {
+            Cards.Create(null, null, now, null, visible);
+            using var png = new MemoryStream(PanelImage.Render(null, null, now, null, visible));
+            using var view = new Bitmap(png);
+            if (view.Height != height || (visible != Sections.None && view.GetPixel(100, height - 37).A == 0 && visible != Sections.Ai))
+                throw new InvalidDataException("Folded panel height or missing gauges");
+        }
         var engines = new[] { ("pid_1_luid_a_eng_0", 30d), ("pid_2_luid_a_eng_0", 40d),
             ("pid_3_luid_b_eng_0", 50d), ("pid_4_luid_b_eng_1", 60d) };
         if (Machine.Peak(engines) != 70 || Machine.Peak([]) != null ||

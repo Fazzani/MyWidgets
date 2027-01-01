@@ -54,13 +54,9 @@ do
         values = await refresh;
         refresh = null;
     }
-    var recipe = Cards.Create(values![0], values[1], DateTimeOffset.Now, pc);
-    if (install || args.Contains("--preview"))
-    {
-        File.WriteAllText("quotas.widgetcanvas", recipe.Export());
-        if (!install) return;
-    }
-    Cards.Publish(recipe, install);
+    bool preview = args.Contains("--preview");
+    Cards.Update(values![0], values[1], DateTimeOffset.Now, pc, install, preview);
+    if (preview) return;
     if (install) return;
     if (args.Contains("--desktop") && Process.GetProcessesByName("WidgetHost").Length == 0)
         Process.Start(new ProcessStartInfo("explorer.exe", @"shell:AppsFolder\WindowsWidgetsWithAI.WidgetHost_qm13sbsk50jee!App"));

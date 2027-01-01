@@ -15,11 +15,23 @@ sealed class PortBar : Form
         }
     }
 
+    readonly Button ai = new();
+    readonly Button pc = new();
+    readonly Button wake = new() { Text = "Éveil", AccessibleName = "Maintenir le PC éveillé" };
+    readonly ContextMenuStrip durations = new() { ShowImageMargin = false };
+    readonly Awake awake = new();
     readonly PortInput port = new() { MaxLength = 5, AccessibleName = "Port TCP" };
     readonly Button stop = new() { Text = "\uE71A", AccessibleName = "Arrêter le processus" };
     readonly Button share = new() { Text = "\uE71B", AccessibleName = "Créer un tunnel public" };
     readonly System.Windows.Forms.Timer follow = new() { Interval = 350 };
-    readonly ToolTip hint = new();
+    const string ShareHelp = "Créer un tunnel public et copier le lien HTTPS";
+    readonly ToolTip hint = new()
+    {
+        ShowAlways = true,
+        InitialDelay = 350,
+        ReshowDelay = 100,
+        AutoPopDelay = 8000
+    };
     Process? tunnel;
     Process? target;
     CancellationTokenSource? connection;
@@ -102,16 +114,115 @@ sealed class PortBar : Form
         stop.ForeColor = Color.FromArgb(255, 194, 181);
         share.BackColor = Color.FromArgb(38, 61, 98);
         share.ForeColor = Color.FromArgb(197, 225, 255);
-        Controls.AddRange([port, stop, share]);
-        hint.SetToolTip(stop, "Arrêter le processus qui écoute sur ce port TCP");
-        hint.SetToolTip(share, "Partager le service HTTP et copier son lien public");
+        Controls.AddRange([ai, pc, wake, port, stop, share]);
+        foreach (var button in new[] { ai, pc, wake })
+        {
+            button.FlatStyle = FlatStyle.Flat;
+            button.FlatAppearance.BorderSize = 0;
+            button.BackColor = Color.FromArgb(39, 44, 54);
+            button.ForeColor = Color.White;
+            button.Cursor = Cursors.Hand;
+            button.Padding = Padding.Empty;
+            button.Margin = Padding.Empty;
+        }
+        ai.Click += (_, _) => Toggle(Sections.Ai);
+        pc.Click += (_, _) => Toggle(Sections.Hardware);
+        UpdateSections();
+        foreach (int minutes in new[] { 15, 30, 60, 120, 240 })
+        {
+            string name = minutes < 60 ? $"{minutes} min" : $"{minutes / 60} h";
+            durations.Items.Add(name, null, (_, _) => ChangeWake(true, DateTimeOffset.Now.AddMinutes(minutes)));
+        }
+        durations.Items.Add("Autre durée…", null, (_, _) => CustomDuration());
+        durations.Items.Add("Sans limite", null, (_, _) => ChangeWake(true));
+        durations.Items.Add(new ToolStripSeparator());
+        var cancel = durations.Items.Add("Arrêter le maintien en éveil", null, (_, _) => ChangeWake(false));
+        durations.Opening += (_, _) => cancel.Enabled = awake.Active;
+        wake.Click += (_, _) => durations.Show(wake, new Point(0, wake.Height));
+        UpdateWake();
+        hint.SetToolTip(stop, "Arrêter le processus qui utilise ce port TCP");
+        hint.SetToolTip(port, "Port TCP de 1 à 65535");
+        hint.SetToolTip(share, ShareHelp);
         stop.Click += (_, _) => Run(false);
         share.Click += (_, _) => Run(true);
         follow.Tick += (_, _) => Follow();
     }
 
+    void Toggle(Sections section)
+    {
+        try
+        {
+            Cards.Toggle(section);
+            UpdateSections();
+        }
+        catch (Exception)
+        {
+            MessageBox.Show(this, "Impossible de modifier la carte. Vérifie que Widget Canvas est ouvert.", "PC de dev");
+        }
+    }
+
+    void UpdateSections()
+    {
+        void UpdateButton(Button button, Sections section, string name, string description)
+        {
+            bool visible = Cards.Visible.HasFlag(section);
+            button.Text = name + (visible ? " ▾" : " ▸");
+            button.AccessibleName = (visible ? "Replier " : "Afficher ") + description;
+            hint.SetToolTip(button, button.AccessibleName);
+            button.ForeColor = visible ? Color.White : Color.LightSteelBlue;
+        }
+        UpdateButton(ai, Sections.Ai, "IA", "les quotas IA");
+        UpdateButton(pc, Sections.Hardware, "PC", "les ressources du PC");
+    }
+
+    void CustomDuration()
+    {
+        using var dialog = new Form
+        {
+            Text = "Maintenir le PC éveillé", FormBorderStyle = FormBorderStyle.FixedDialog,
+            StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false,
+            ClientSize = new Size(302, 122), BackColor = BackColor, ForeColor = Color.White,
+            ShowInTaskbar = false, AutoScaleMode = AutoScaleMode.Dpi
+        };
+        var label = new Label { Text = "Durée en minutes", AutoSize = true, Location = new Point(14, 19) };
+        var minutes = new NumericUpDown { Minimum = 1, Maximum = 10080, Value = 45,
+            AccessibleName = label.Text, Bounds = new Rectangle(172, 15, 110, 32) };
+        var accept = new Button { Text = "Activer", DialogResult = DialogResult.OK,
+            Bounds = new Rectangle(156, 68, 126, 40), BackColor = share.BackColor, FlatStyle = FlatStyle.Flat };
+        var cancel = new Button { Text = "Annuler", DialogResult = DialogResult.Cancel,
+            Bounds = new Rectangle(14, 68, 126, 40), FlatStyle = FlatStyle.Flat };
+        dialog.AcceptButton = accept;
+        dialog.CancelButton = cancel;
+        dialog.Controls.AddRange([label, minutes, accept, cancel]);
+        if (dialog.ShowDialog(this) == DialogResult.OK)
+            ChangeWake(true, DateTimeOffset.Now.AddMinutes((double)minutes.Value));
+    }
+
+    void ChangeWake(bool enabled, DateTimeOffset? until = null)
+    {
+        if (!awake.Set(enabled, until))
+            MessageBox.Show(this, "Windows a refusé le changement du mode éveil.", "PC de dev");
+        UpdateWake();
+    }
+
+    void UpdateWake()
+    {
+        var now = DateTimeOffset.Now;
+        awake.Tick(now);
+        string label = awake.Label(now);
+        if (wake.Text == label && wake.Tag is true) return;
+        wake.Tag = true;
+        wake.Text = label;
+        wake.BackColor = awake.Active ? Color.FromArgb(27, 83, 73) : share.BackColor;
+        wake.ForeColor = awake.Active ? Color.FromArgb(157, 255, 218) : share.ForeColor;
+        wake.AccessibleName = !awake.Active ? "Maintenir le PC éveillé" : awake.Until is {} end
+            ? $"PC éveillé jusqu’au {end:dd/MM à HH:mm}" : "PC éveillé sans limite";
+        hint.SetToolTip(wake, wake.AccessibleName);
+    }
+
     void Follow()
     {
+        UpdateWake();
         var host = Glass.Widget;
         if (tunnel != null && (tunnel.HasExited || target!.HasExited || host == IntPtr.Zero))
             CloseTunnel();
@@ -130,15 +241,26 @@ sealed class PortBar : Form
         int width = bounds.Right - bounds.Left;
         if (width < 300) { Hide(); return; }
         int height = Math.Max(port.PreferredHeight, width * 6 / 100);
-        int left = bounds.Left + width * 54 / 100;
-        int top = bounds.Bottom - width * 163 / 1000;
+        int left = bounds.Left + width * 36 / 100;
+        int top = bounds.Top + width * 46 / 1000;
+        int footer = bounds.Bottom - width * 163 / 1000 - top;
         int length = width * 38 / 100;
-        if (Bounds != new Rectangle(left, top, length, height))
+        int offset = width * 54 / 100 - (left - bounds.Left);
+        int header = width * 44 / 100;
+        var layout = new Rectangle(left, top, offset + length, footer + height);
+        if (Bounds != layout)
         {
-            SetBounds(left, top, length, height);
-            port.SetBounds(0, (height - port.PreferredHeight) / 2, length * 43 / 100, port.PreferredHeight);
-            stop.SetBounds(length * 45 / 100, 0, length * 26 / 100, height);
-            share.SetBounds(length * 73 / 100, 0, length * 27 / 100, height);
+            SetBounds(left, top, layout.Width, layout.Height);
+            ai.SetBounds(0, 0, header * 26 / 100, height);
+            pc.SetBounds(header * 28 / 100, 0, header * 26 / 100, height);
+            wake.SetBounds(header * 56 / 100, 0, header * 44 / 100, height);
+            port.SetBounds(offset, footer + (height - port.PreferredHeight) / 2, length * 43 / 100, port.PreferredHeight);
+            stop.SetBounds(offset + length * 45 / 100, footer, length * 26 / 100, height);
+            share.SetBounds(offset + length * 73 / 100, footer, length * 27 / 100, height);
+            // Let clicks on the gauges and the title pass through to Widget Canvas.
+            var region = new Region(new Rectangle(0, 0, header, height));
+            region.Union(new Rectangle(offset, footer, length, height));
+            Region = region;
         }
         if (!Visible) Show();
 
@@ -207,7 +329,7 @@ sealed class PortBar : Form
             lifetime = TunnelLifetime.Bind(tunnel);
             stop.Enabled = false;
             share.Text = "\uE8BB";
-            share.AccessibleName = "Fermer le tunnel";
+            share.AccessibleName = $"Fermer le tunnel du port {number}";
             hint.SetToolTip(share, $"Fermer le tunnel du port {number}");
             var url = await Ports.WaitForLink(tunnel, timeout.Token);
             if (connection != timeout) return;
@@ -250,6 +372,6 @@ sealed class PortBar : Form
         stop.Enabled = true;
         share.Text = "\uE71B";
         share.AccessibleName = "Créer un tunnel public";
-        hint.SetToolTip(share, "Partager le service HTTP et copier son lien public");
+        hint.SetToolTip(share, ShareHelp);
     }
 }

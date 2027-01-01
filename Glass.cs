@@ -34,7 +34,7 @@ static class Glass
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
         do
         {
-            Apply(166); // 65% opacity on the 0–255 scale.
+            Apply(204); // 80% opacity on the 0–255 scale.
         } while (await timer.WaitForNextTickAsync());
     }
 
