@@ -43,7 +43,7 @@ static class PanelImage
             try { left = window.Remaining(now); }
             catch (InvalidDataException)
             {
-                Label("Indisponible", x, y, 19, muted);
+                Label(Ui.Pick("Indisponible", "Unavailable"), x, y, 19, muted);
                 return;
             }
             var low = left < 15;
@@ -65,7 +65,7 @@ static class PanelImage
             Label(title, 18, y + 32, 25, white, true, false);
             if (reading == null || reading.Status(now) != null)
             {
-                Label(reading?.Status(now) ?? "Actualisation…", 438, y, 23, muted);
+                Label(reading?.Status(now) ?? Ui.Pick("Actualisation…", "Refreshing…"), 438, y, 23, muted);
                 return;
             }
             Gauge(reading.Windows.FirstOrDefault(w => w.Minutes == 300), 324, y, accent);
@@ -75,8 +75,8 @@ static class PanelImage
         using var divider = new Pen(track, 2);
         if (ai)
         {
-            Label("5 heures", 324, 22, 21, muted, true);
-            Label("7 jours", 535, 22, 21, muted, true);
+            Label(Ui.Pick("5 heures", "5 hours"), 324, 22, 21, muted, true);
+            Label(Ui.Pick("7 jours", "7 days"), 535, 22, 21, muted, true);
             Row("claude", "Claude Code", claude, 112, Color.FromArgb(255, 142, 88));
 
             g.DrawLine(divider, 18, 251, 622, 251);
@@ -100,7 +100,7 @@ static class PanelImage
 
         void Storage(string name, Disk? disk, int x)
         {
-            string free = disk == null ? "—" : $"{disk.Free / (1L << 30):0.#} Go";
+            string free = disk == null ? "—" : $"{disk.Free / (1L << 30):0.#} {Ui.Pick("Go", "GB")}";
             Meter(name, disk?.FreePercent, free, x, 508, Color.FromArgb(86, 214, 182), 278);
         }
 
@@ -113,8 +113,8 @@ static class PanelImage
         {
             if (ai) g.DrawLine(divider, 18, 461, 622, 461);
             else g.TranslateTransform(0, -460);
-            Storage("C: libre", pc?.C, 18);
-            Storage("D: libre", pc?.D, 342);
+            Storage(Ui.Pick("C: libre", "C: free"), pc?.C, 18);
+            Storage(Ui.Pick("D: libre", "D: free"), pc?.D, 342);
             Load("RAM", pc?.Ram, 18, 598);
             Load("CPU", pc?.Cpu, 174, 598);
             Load("Intel", pc?.Intel, 330, 598);

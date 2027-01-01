@@ -27,7 +27,7 @@ sealed class Awake
 
     public string Label(DateTimeOffset now)
     {
-        if (!Active) return "Éveil";
+        if (!Active) return Ui.Pick("Éveil", "Awake");
         if (Until is not {} end) return "∞";
         var seconds = Math.Max(0, (int)Math.Ceiling((end - now).TotalSeconds));
         if (seconds < 60) return $"{seconds} s";

@@ -46,7 +46,7 @@ static class Glass
         {
             var title = new StringBuilder(100);
             GetWindowText(window, title, title.Capacity);
-            if (title.ToString() != "PC de dev") return true;
+            if (title.ToString() != "Dev Pulse") return true;
             GetWindowThreadProcessId(window, out var pid);
             try
             {

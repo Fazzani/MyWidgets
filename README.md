@@ -1,74 +1,78 @@
-# MyWidgets · PC de dev
+# MyWidgets · Dev Pulse
 
-Une carte de bureau pour Windows 11 x64 regroupe les quotas de Claude Code et Codex, les ressources du PC et deux actions sur les ports TCP. Widget Canvas affiche la carte. MyWidgets collecte les mesures et place la barre de saisie en bas de la fenêtre.
+MyWidgets brings Claude Code and Codex quotas, PC resource usage, and TCP port controls together in a single Windows desktop widget. Widget Canvas displays the card. MyWidgets collects the readings and adds interactive controls to the window.
 
-![PC de dev avec les quotas Claude Code et Codex, les jauges du PC et les commandes de port](docs/images/pc-de-dev.png)
+![Dev Pulse in French, showing Claude Code and Codex quotas, disk space, system load, and port controls](docs/images/image.png)
 
-## Installer et démarrer
+## Languages
 
-Utilise PowerShell 7, le SDK .NET 11 et les sessions locales de Claude Code et Codex. Vérifie que les deux CLI sont connectées avec ton compte Windows. Dans le dossier du dépôt, lance cette commande.
+MyWidgets reads the Windows display language at startup. It supports **English** and **French**. All French locales use French. English is the default for every other locale. Restart MyWidgets after changing the Windows display language.
+
+## Install
+
+Use Windows 11 x64, PowerShell 7, and the .NET 11 SDK. Sign in to the Claude Code and Codex CLIs under your Windows account. From the repository root, run:
 
 ```powershell
 pwsh -NoProfile -File .\Install.ps1
 ```
 
-Le script télécharge Widget Canvas et cloudflared, vérifie leurs empreintes SHA-256 et leurs signatures, puis compile et teste MyWidgets. Il installe Widget Canvas si nécessaire, inscrit la carte « PC de dev » et crée un raccourci dans le dossier Démarrage de Windows. Il remplace les deux anciennes cartes du prototype si elles sont présentes.
+The script downloads Widget Canvas and cloudflared, checks their SHA-256 hashes and signatures, then builds and tests MyWidgets. It installs Widget Canvas if needed, registers the card, and creates a shortcut in the Windows Startup folder. It also replaces the two older prototype cards if present.
 
-Le raccourci pointe vers le dossier de compilation. Relance le script après avoir déplacé le dépôt. Le projet utilise WidgetCore, une bibliothèque interne au paquet Widget Canvas. Vérifie la compatibilité avant de modifier la version épinglée dans le script.
+The shortcut points to the build directory. Run the installer again if you move the repository. MyWidgets uses WidgetCore from the Widget Canvas package. Check compatibility before changing the pinned version in the installer.
 
-## Affichage et veille
+## Customize the card
 
-- **IA** replie ou affiche les quotas de Claude Code et Codex. **PC** fait de même pour les disques et les jauges matérielles. Les deux sections se replient indépendamment. La carte adapte sa hauteur et mémorise le choix dans `%LOCALAPPDATA%\MyWidgets\sections.txt`. Les commandes de port restent accessibles.
-- **Éveil** suspend la veille automatique du PC. Choisis 15 min, 30 min, 1 h, 2 h, 4 h ou **Autre durée…** pour saisir de 1 à 10 080 minutes. Le bouton affiche le temps restant. **Sans limite** affiche ∞.
-- Pour mettre fin à la demande, clique sur le temps restant ou sur ∞ puis choisis **Arrêter le maintien en éveil**. La demande prend aussi fin à la fermeture de MyWidgets. Au démarrage, elle est désactivée.
+- **AI** shows or hides Claude Code and Codex quotas. **PC** shows or hides storage and hardware readings. The card resizes and saves both preferences in `%LOCALAPPDATA%\MyWidgets\sections.txt`. The port controls stay available in every layout.
+- **Awake** prevents automatic sleep. Choose 15 minutes, 30 minutes, 1 hour, 2 hours, 4 hours, or **Custom duration…** for 1 to 10,080 minutes. The button shows the time remaining. **Indefinitely** displays ∞.
+- To release the request, click the countdown or ∞ and select **Stop keeping PC awake**. Closing MyWidgets also releases the request. Each launch starts with Awake off.
 
-L’écran peut s’éteindre et la session peut se verrouiller. La commande de mise en veille manuelle reste disponible.
+The display can still turn off and Windows can lock the session. You can put the PC to sleep manually.
 
-## Lire les mesures
+## Read the gauges
 
-| Indicateur | Lecture | Actualisation |
+| Indicator | What it shows | Refresh |
 | --- | --- | --- |
-| Claude Code et Codex | Quota restant sur 5 h et 7 jours, délai et date du prochain renouvellement en heure locale | 5 min |
-| C: et D: | Espace libre en Go et part libre de chaque disque | 15 s |
-| RAM et CPU | Mémoire physique utilisée et charge du processeur | 15 s |
-| Intel et NVIDIA | Charge du moteur le plus sollicité de chaque GPU | 15 s |
+| Claude Code and Codex | Quota remaining for each available 5-hour and 7-day window, time to reset, and local reset date and time | 5 min |
+| C: and D: | Free space in GB and the fraction of each drive available | 15 s |
+| RAM and CPU | Physical memory in use and processor load | 15 s |
+| Intel and NVIDIA | Load on the busiest engine of each GPU | 15 s |
 
-Sous 15 % de quota restant, l’anneau devient rouge et affiche un point d’exclamation. Un tiret indique une mesure absente. Certaines sessions Codex fournissent uniquement la fenêtre hebdomadaire. En cas de session expirée, reconnecte la CLI concernée. Si MyWidgets s’arrête, la dernière image reste visible. Vérifie les heures de collecte en bas de la carte.
+Below 15% remaining, the quota ring turns red and shows an exclamation mark. A dash marks a missing reading. Some Codex sessions report only the weekly window. If a session expires, sign in again through the relevant CLI. The last image stays visible when MyWidgets stops. Check the timestamps at the bottom of the card for freshness.
 
-Le collecteur associe les compteurs Windows aux GPU via leur identifiant DXGI et additionne les charges des processus pour chaque moteur. La fenêtre utilise 80 % d’opacité. La barre suit la carte et reste masquée dans Alt+Tab.
+MyWidgets matches Windows GPU counters to adapters by DXGI identifier and sums process loads per engine. The widget runs at 80% opacity. The control bar follows the card and stays hidden from Alt+Tab.
 
-## Gérer un port TCP
+## Manage a TCP port
 
-Saisis un port entre 1 et 65535. Les deux actions demandent confirmation avec le nom du processus et son PID.
+Enter a port from 1 to 65535. Before stopping a process or sharing a service, check the process name and PID in the confirmation dialog.
 
-- **Carré rouge** — force l’arrêt du processus. Cela ferme aussi ses autres connexions et peut faire perdre des travaux non enregistrés.
-- **Chaîne bleue** — ouvre un tunnel HTTPS public Cloudflare vers le service HTTP local. Le widget vérifie la réponse publique avant de copier le lien dans le presse-papiers. Le service reçoit l’en-tête HTTP Host correspondant à localhost et au port saisi.
-- **Croix** — ferme le tunnel actif. Son infobulle indique le port partagé. Ferme le tunnel avant de partager un autre port.
+- **Red square** forces the process to stop. This closes its other connections and may discard unsaved work.
+- **Blue link** creates a public Cloudflare HTTPS tunnel to the local HTTP service. MyWidgets sends the local service a Host header of `localhost` with the selected port. It checks the public response before copying the URL to the Windows clipboard.
+- **Cross** closes the active tunnel. Hover over it to see which port is shared. Close the current tunnel before sharing another port.
 
-Toute personne qui possède le lien peut atteindre le service. Le lien peut apparaître dans l’historique du presse-papiers. MyWidgets surveille le processus local et le port. Windows arrête le client cloudflared associé quand MyWidgets se ferme.
+Anyone with the link can reach the service. The URL may appear in clipboard history. MyWidgets monitors the local process and port. Windows stops the associated cloudflared process when MyWidgets exits.
 
-## Sessions et confidentialité
+## Sessions and privacy
 
-MyWidgets interroge Codex par son canal local et lit la session de Claude Code pour demander les quotas à Anthropic. Les CLI gèrent les connexions. La source d’usage de Claude est interne et peut évoluer.
+MyWidgets requests quota data through the local Codex app server and uses the local Claude Code session to retrieve usage from Anthropic. The CLIs manage sign-in. The Claude usage interface is internal and may change.
 
-Les relevés sont intégrés à une image dans la bibliothèque locale de Widget Canvas. Le fichier `quotas.widgetcanvas` contient un instantané à l’installation. Il est inutile de l’importer une seconde fois. Les mises à jour suivantes passent directement par la bibliothèque locale.
+Widget Canvas stores readings in an image in its local library. The installer also writes a snapshot to `quotas.widgetcanvas`. You can skip manual import because the installer registers the card directly. Subsequent updates go to the local library.
 
-Les exports de cartes, les fichiers de session, les outils téléchargés et les résultats de compilation sont exclus de Git. Les logos Claude et Codex proviennent de [Lobe Icons](https://github.com/lobehub/lobe-icons).
+Git ignores card exports, session files, downloaded tools, and build outputs. The Claude and Codex icons come from [Lobe Icons](https://github.com/lobehub/lobe-icons).
 
-## Tester
+## Test
 
-Après installation, exécute les contrôles de calcul et de rendu hors ligne.
+After installation, run the offline checks for calculations, rendering, and language selection:
 
 ```powershell
 dotnet bin/Release/net11.0-windows/MyWidgets.dll --test
 ```
 
-Pour vérifier la saisie sur le bureau, laisse le champ Port vide et le widget visible. Le test déplace temporairement la souris, saisit un numéro, attend un rafraîchissement, réduit la fenêtre et la restaure. Laisse le clavier libre pendant le test.
+For the desktop test, keep the card visible and the port field empty. Leave the keyboard and mouse idle while the script types a port, waits for a refresh, minimizes the window, and restores it.
 
 ```powershell
 .\Test-PortBar.ps1
 ```
 
-## Arrêter et désinstaller
+## Stop and uninstall
 
-Ferme le tunnel actif, puis arrête MyWidgets dans le Gestionnaire des tâches. Retire le raccourci MyWidgets dans `shell:startup` pour désactiver le lancement automatique. Supprime la carte depuis Widget Canvas.
+Close any active tunnel and stop MyWidgets in Task Manager. Remove the MyWidgets shortcut from `shell:startup` to disable automatic launch. Remove the card from Widget Canvas.

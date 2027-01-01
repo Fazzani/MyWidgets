@@ -6,7 +6,16 @@ using System.Text.Json.Nodes;
 
 if (args.Contains("--test"))
 {
-    Checks.Run();
+    var original = System.Globalization.CultureInfo.CurrentUICulture;
+    try
+    {
+        foreach (var code in new[] { "en-US", "de-DE", "fr-FR", "fr-CA" })
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = new(code);
+            Checks.Run();
+        }
+    }
+    finally { System.Globalization.CultureInfo.CurrentUICulture = original; }
     return;
 }
 using var gate = new Mutex(true, @"Local\MyWidgets.AgentQuotas", out var first);
@@ -29,9 +38,9 @@ async Task<Reading> Read(Func<CancellationToken, Task<List<Window>>> fetch)
         string message = ex switch
         {
             UnauthorizedAccessException or HttpRequestException { StatusCode: HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden }
-                => "Session à renouveler",
-            HttpRequestException { StatusCode: HttpStatusCode.TooManyRequests } => "Trop de requêtes",
-            _ => "Source indisponible"
+                => Ui.Pick("Session à renouveler", "Sign in again"),
+            HttpRequestException { StatusCode: HttpStatusCode.TooManyRequests } => Ui.Pick("Trop de requêtes", "Too many requests"),
+            _ => Ui.Pick("Source indisponible", "Source unavailable")
         };
         return new Reading([], DateTimeOffset.Now, message);
     }
@@ -71,13 +80,13 @@ record Window(int Minutes, double Used, DateTimeOffset? Reset)
         return 100 - Used;
     }
 
-    public string ResetLabel() => Reset?.ToLocalTime().ToString("dd/MM  HH:mm") ?? "Date inconnue";
+    public string ResetLabel() => Reset?.ToLocalTime().ToString(Ui.Pick("dd/MM  HH:mm", "MMM dd  HH:mm"), System.Globalization.CultureInfo.CurrentUICulture) ?? Ui.Pick("Date inconnue", "Unknown date");
 
     public string Delay(DateTimeOffset now)
     {
         if (Reset is not {} end) return "—";
         var span = end - now;
-        if (span.TotalDays >= 1) return $"{span.Days} j {span.Hours} h";
+        if (span.TotalDays >= 1) return $"{span.Days} {Ui.Pick("j", "d")} {span.Hours} h";
         return span.TotalMinutes < 1 ? "< 1 min" : $"{span.Hours} h {span.Minutes:00}";
     }
 }
@@ -87,8 +96,8 @@ record Reading(List<Window> Windows, DateTimeOffset At, string? Error = null)
     public string? Status(DateTimeOffset now)
     {
         if (Error != null) return Error;
-        if (now - At >= TimeSpan.FromMinutes(10) || now < At) return "Données périmées";
-        return Windows.Any(w => w.Minutes is 300 or 10080) ? null : "Quota indisponible";
+        if (now - At >= TimeSpan.FromMinutes(10) || now < At) return Ui.Pick("Données périmées", "Stale data");
+        return Windows.Any(w => w.Minutes is 300 or 10080) ? null : Ui.Pick("Quota indisponible", "Quota unavailable");
     }
 }
 

@@ -24,8 +24,8 @@ public static class Probe {
         GetWindowThreadProcessId(w,out var p);
         if(p!=proc && p!=host)return true;
         var b=new StringBuilder(80);GetWindowText(w,b,80);
-        if(b.ToString()=="PC de dev")Host=w;
-        else if(b.ToString()=="Ports du PC de dev")Bar=w;
+        if(b.ToString()=="Dev Pulse")Host=w;
+        else if(b.ToString()=="Ports de Dev Pulse" || b.ToString()=="Dev Pulse ports")Bar=w;
         else return true;
         GetWindowRect(w,out var r);
         Console.WriteLine($"{w} {b} shown={IsWindowVisible(w)} enabled={IsWindowEnabled(w)} owner={GetWindow(w,4)} style={GetWindowLong(w,-20):X} bounds={r}");

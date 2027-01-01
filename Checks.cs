@@ -14,6 +14,18 @@ static class Checks
             Ports.PublicUrl("INF | https://sample-test.trycloudflare.com |") != "https://sample-test.trycloudflare.com" ||
             Ports.PublicUrl("https://sample.trycloudflare.com.example.com") != null)
             throw new InvalidDataException("Port boundary or unexpected public URL");
+        bool french = System.Globalization.CultureInfo.CurrentUICulture.Name.StartsWith("fr-");
+        if (Ui.French != french || new Awake().Label(DateTimeOffset.Now) != (french ? "Éveil" : "Awake"))
+            throw new InvalidDataException("Windows display language fallback");
+        using (var bar = (Form)Activator.CreateInstance(typeof(PortBar), nonPublic: true)!)
+        {
+            var labels = bar.Controls.Cast<Control>().Select(c => c.AccessibleName).ToArray();
+            if (bar.Text != (french ? "Ports de Dev Pulse" : "Dev Pulse ports") ||
+                !labels.Contains(french ? "Arrêter le processus" : "Stop process") ||
+                !labels.Contains(french ? "Créer un tunnel public" : "Create public tunnel") ||
+                !labels.Contains(french ? "Port TCP" : "TCP port"))
+                throw new InvalidDataException("Localized controls");
+        }
         var now = DateTimeOffset.Now;
         Cards.Create(null, null, now);
         var awake = new Awake();
@@ -57,9 +69,9 @@ static class Checks
         var boundary = new DateTimeOffset(2027, 1, 31, 23, 45, 0, TimeSpan.Zero);
         var reset = boundary.AddMinutes(30);
         var weekly = boundary.AddDays(6);
-        if (new Window(300, 30, reset).ResetLabel() != reset.ToLocalTime().ToString("dd/MM  HH:mm") ||
-            new Window(10080, 30, weekly).ResetLabel() != weekly.ToLocalTime().ToString("dd/MM  HH:mm") ||
-            new Window(300, 20, null).ResetLabel() != "Date inconnue")
+        if (new Window(300, 30, reset).ResetLabel() != reset.ToLocalTime().ToString(french ? "dd/MM  HH:mm" : "MMM dd  HH:mm", System.Globalization.CultureInfo.CurrentUICulture) ||
+            new Window(10080, 30, weekly).ResetLabel() != weekly.ToLocalTime().ToString(french ? "dd/MM  HH:mm" : "MMM dd  HH:mm", System.Globalization.CultureInfo.CurrentUICulture) ||
+            new Window(300, 20, null).ResetLabel() != (french ? "Date inconnue" : "Unknown date"))
             throw new InvalidDataException("Local reset date");
         foreach (var used in new double[] { 0, 85, 85.1, 100 })
         {

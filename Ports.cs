@@ -7,7 +7,7 @@ static class Ports
     public static int Parse(string input)
     {
         if (!ushort.TryParse(input.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var port) || port == 0)
-            throw new InvalidDataException("Saisis un port TCP entre 1 et 65535.");
+            throw new InvalidDataException(Ui.Pick("Saisis un port TCP entre 1 et 65535.", "Enter a TCP port from 1 to 65535."));
         return port;
     }
 
@@ -23,8 +23,8 @@ static class Ports
             owners.Add(Convert.ToInt32(row.Properties_.Item("OwningProcess").Value));
         }
         if (owners.Count == 0)
-            throw new InvalidDataException(localOnly ? $"Aucun service sur 127.0.0.1:{port}." : $"Aucun service TCP sur le port {port}.");
-        if (owners.Count != 1) throw new InvalidDataException("Plusieurs processus écoutent ce port.");
+            throw new InvalidDataException(localOnly ? Ui.Pick($"Aucun service sur 127.0.0.1:{port}.", $"No service on 127.0.0.1:{port}.") : Ui.Pick($"Aucun service TCP sur le port {port}.", $"No TCP listener on port {port}."));
+        if (owners.Count != 1) throw new InvalidDataException(Ui.Pick("Plusieurs processus écoutent ce port.", "Multiple processes listen on this port."));
         return owners.Single();
     }
 
@@ -32,13 +32,13 @@ static class Ports
     {
         int pid = Owner(port, publish);
         if (pid <= 4 || pid == Environment.ProcessId)
-            throw new InvalidDataException("Ce processus est protégé.");
+            throw new InvalidDataException(Ui.Pick("Ce processus est protégé.", "This process is protected."));
         var process = Process.GetProcessById(pid);
         try
         {
             if (process.SessionId != Process.GetCurrentProcess().SessionId ||
                 process.ProcessName is "WidgetHost" or "explorer" or "winlogon" or "csrss" or "dwm" or "lsass")
-                throw new InvalidDataException("Ce processus est protégé.");
+                throw new InvalidDataException(Ui.Pick("Ce processus est protégé.", "This process is protected."));
             _ = process.Handle;
             return process;
         }
@@ -48,7 +48,7 @@ static class Ports
     public static void Verify(Process process, int port, bool publish)
     {
         if (process.HasExited || Owner(port, publish) != process.Id || process.HasExited)
-            throw new InvalidDataException("Le propriétaire du port a changé. Vérifie à nouveau.");
+            throw new InvalidDataException(Ui.Pick("Le propriétaire du port a changé. Vérifie à nouveau.", "The port owner changed. Check again."));
     }
 
     public static string? PublicUrl(string line) =>
@@ -74,7 +74,7 @@ static class Ports
 
     public static async Task CheckPublicResponse(string url, CancellationToken token)
     {
-        if (PublicUrl(url) != url) throw new InvalidDataException("Adresse du tunnel invalide.");
+        if (PublicUrl(url) != url) throw new InvalidDataException(Ui.Pick("Adresse du tunnel invalide.", "Invalid tunnel URL."));
         for (int attempt = 1; attempt <= 6; attempt++)
         {
             try
@@ -86,11 +86,11 @@ static class Ports
                 {
                     var destination = new Uri(new Uri(url), location);
                     if (destination.IsLoopback)
-                        throw new InvalidDataException("Le service redirige vers localhost. Tunnel fermé.");
+                        throw new InvalidDataException(Ui.Pick("Le service redirige vers localhost. Tunnel fermé.", "The service redirects to localhost. Tunnel closed."));
                     return;
                 }
                 if (code is 400 or 404 || attempt == 6)
-                    throw new InvalidDataException($"Le lien public renvoie HTTP {code}. Tunnel fermé.");
+                    throw new InvalidDataException(Ui.Pick($"Le lien public renvoie HTTP {code}. Tunnel fermé.", $"Public URL returned HTTP {code}. Tunnel closed."));
             }
             catch (HttpRequestException) when (attempt < 6) { }
             catch (TaskCanceledException) when (!token.IsCancellationRequested && attempt < 6) { }
@@ -115,7 +115,7 @@ static class Ports
         var ready = Task.WhenAll(link.Task, connected.Task);
         var exit = process.WaitForExitAsync(token);
         if (await Task.WhenAny(ready, exit) != ready || process.HasExited)
-            throw new InvalidDataException("Connexion au tunnel impossible. Vérifie le réseau et Cloudflare.");
+            throw new InvalidDataException(Ui.Pick("Connexion au tunnel impossible. Vérifie le réseau et Cloudflare.", "Cannot connect. Check the network and Cloudflare."));
         return await link.Task;
     }
 }
