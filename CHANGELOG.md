@@ -10,3 +10,4 @@
 - Added independent IA and PC folding, saved locally, and a timed or unlimited Windows wake request with manual cancellation.
 - Set the desktop widget opacity to 80%.
 - Select French for French Windows display languages and English otherwise. Refresh the README screenshot.
+- Removed the AI and PC collection timestamps and centered the port controls and battery indicator.

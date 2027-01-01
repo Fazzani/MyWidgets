@@ -291,7 +291,7 @@ sealed class PortBar : Form
         int top = bounds.Top + width * 46 / 1000;
         int footer = bounds.Bottom - width * 163 / 1000 - top;
         int length = width * 38 / 100;
-        int offset = width * 415 / 1000 - (left - bounds.Left);
+        int offset = width * 10 / 100 - (left - bounds.Left);
         int footerWidth = width * 92 / 100 - (left - bounds.Left);
         int header = width * 44 / 100;
         int wakeWidth = awake.Active ? header * 44 / 100 : header * 26 / 100;
@@ -305,10 +305,12 @@ sealed class PortBar : Form
             port.SetBounds(offset, footer + (height - port.PreferredHeight) / 2, length * 43 / 100, port.PreferredHeight);
             stop.SetBounds(offset + length * 45 / 100, footer, length * 26 / 100, height);
             share.SetBounds(offset + length * 73 / 100, footer, length * 27 / 100, height);
-            battery.SetBounds(offset + length, footer, footerWidth - offset - length, height);
+            int batteryWidth = width * 16 / 100;
+            battery.SetBounds(footerWidth - batteryWidth, footer, batteryWidth, height);
             // Let clicks on the gauges and the title pass through to Widget Canvas.
             var region = new Region(new Rectangle(0, 0, wake.Right, height));
-            region.Union(new Rectangle(offset, footer, footerWidth - offset, height));
+            region.Union(new Rectangle(offset, footer, length, height));
+            region.Union(battery.Bounds);
             Region = region;
             Invalidate();
         }

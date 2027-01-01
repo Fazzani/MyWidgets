@@ -37,7 +37,7 @@ The display can still turn off and Windows can lock the session. You can put the
 | RAM and CPU | Physical memory in use and processor load | 15 s |
 | Intel and NVIDIA | Load on the busiest engine of each GPU | 15 s |
 
-Below 15% remaining, the quota ring turns red and shows an exclamation mark. A dash marks a missing reading. Some Codex sessions report only the weekly window. If a session expires, sign in again through the relevant CLI. The last image stays visible when MyWidgets stops. Check the timestamps at the bottom of the card for freshness.
+Below 15% remaining, the quota ring turns red and shows an exclamation mark. A dash marks a missing reading. Some Codex sessions report only the weekly window. If a session expires, sign in again through the relevant CLI. The last image stays visible when MyWidgets stops. Restart MyWidgets to refresh the readings.
 
 MyWidgets matches Windows GPU counters to adapters by DXGI identifier and sums process loads per engine. The widget runs at 80% opacity. The control bar follows the card and stays hidden from Alt+Tab.
 

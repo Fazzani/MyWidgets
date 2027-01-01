@@ -63,7 +63,7 @@ $rect=New-Object Drawing.Rectangle
 $hostBounds=New-Object Drawing.Rectangle
 [Probe]::GetWindowRect([Probe]::Host,[ref]$hostBounds)|Out-Null
 $hostWidth=$hostBounds.Width-$hostBounds.X
-$rect.X=$hostBounds.X+[Math]::Floor($hostWidth*0.415)
+$rect.X=$hostBounds.X+[Math]::Floor($hostWidth*0.10)
 $rect.Width=$rect.X+[Math]::Floor($hostWidth*0.38)
 $rect.Y=$hostBounds.Height-[Math]::Floor($hostWidth*0.163)
 $pt=[Drawing.Point]::new($rect.X+28,$rect.Y+15)
