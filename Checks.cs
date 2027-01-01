@@ -26,6 +26,13 @@ static class Checks
                 !labels.Contains(french ? "Port TCP" : "TCP port"))
                 throw new InvalidDataException("Localized controls");
         }
+        if (BatteryGauge.Percent(0, BatteryChargeStatus.Low) != 0 ||
+            BatteryGauge.Percent(0.73f, BatteryChargeStatus.High | BatteryChargeStatus.Charging) != 73 ||
+            BatteryGauge.Percent(1, BatteryChargeStatus.High) != 100 ||
+            BatteryGauge.Percent(1, BatteryChargeStatus.NoSystemBattery) != null ||
+            BatteryGauge.Percent(1, BatteryChargeStatus.Unknown) != null ||
+            BatteryGauge.Percent(-1, BatteryChargeStatus.Low) != null)
+            throw new InvalidDataException("Battery level or missing battery");
         var now = DateTimeOffset.Now;
         Cards.Create(null, null, now);
         var awake = new Awake();

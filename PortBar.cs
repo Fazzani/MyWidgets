@@ -20,6 +20,7 @@ sealed class PortBar : Form
     readonly Button wake = new() { AccessibleName = Ui.Pick("Maintenir le PC éveillé", "Keep PC awake") };
     readonly ContextMenuStrip durations = new() { ShowImageMargin = false };
     readonly Awake awake = new();
+    readonly BatteryGauge battery = new();
     readonly PortInput port = new() { MaxLength = 5, AccessibleName = Ui.Pick("Port TCP", "TCP port") };
     readonly Button stop = new() { Text = "\uE71A", AccessibleName = Ui.Pick("Arrêter le processus", "Stop process") };
     readonly Button share = new() { Text = "\uE71B", AccessibleName = Ui.Pick("Créer un tunnel public", "Create public tunnel") };
@@ -135,7 +136,7 @@ sealed class PortBar : Form
         stop.ForeColor = Color.FromArgb(255, 194, 181);
         share.BackColor = Color.FromArgb(38, 61, 98);
         share.ForeColor = Color.FromArgb(197, 225, 255);
-        Controls.AddRange([ai, pc, wake, port, stop, share]);
+        Controls.AddRange([ai, pc, wake, port, stop, share, battery]);
         foreach (var button in new[] { ai, pc, wake })
         {
             button.FlatStyle = FlatStyle.Flat;
@@ -266,6 +267,7 @@ sealed class PortBar : Form
     void Follow()
     {
         UpdateWake();
+        battery.RefreshPower(hint);
         var host = Glass.Widget;
         if (tunnel != null && (tunnel.HasExited || target!.HasExited || host == IntPtr.Zero))
             CloseTunnel();
@@ -289,10 +291,11 @@ sealed class PortBar : Form
         int top = bounds.Top + width * 46 / 1000;
         int footer = bounds.Bottom - width * 163 / 1000 - top;
         int length = width * 38 / 100;
-        int offset = width * 54 / 100 - (left - bounds.Left);
+        int offset = width * 415 / 1000 - (left - bounds.Left);
+        int footerWidth = width * 92 / 100 - (left - bounds.Left);
         int header = width * 44 / 100;
         int wakeWidth = awake.Active ? header * 44 / 100 : header * 26 / 100;
-        var layout = new Rectangle(left, top, offset + length, footer + height);
+        var layout = new Rectangle(left, top, footerWidth, footer + height);
         if (Bounds != layout || wake.Width != wakeWidth)
         {
             SetBounds(left, top, layout.Width, layout.Height);
@@ -302,9 +305,10 @@ sealed class PortBar : Form
             port.SetBounds(offset, footer + (height - port.PreferredHeight) / 2, length * 43 / 100, port.PreferredHeight);
             stop.SetBounds(offset + length * 45 / 100, footer, length * 26 / 100, height);
             share.SetBounds(offset + length * 73 / 100, footer, length * 27 / 100, height);
+            battery.SetBounds(offset + length, footer, footerWidth - offset - length, height);
             // Let clicks on the gauges and the title pass through to Widget Canvas.
             var region = new Region(new Rectangle(0, 0, wake.Right, height));
-            region.Union(new Rectangle(offset, footer, length, height));
+            region.Union(new Rectangle(offset, footer, footerWidth - offset, height));
             Region = region;
             Invalidate();
         }
